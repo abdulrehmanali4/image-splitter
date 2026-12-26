@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob: data:; connect-src https://api.remove.bg">
+<title>Split — Precision Image Slicer</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark"></div>
+      <div>
+        <h1>Split</h1>
+        <div class="tagline">precision image slicing</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="file-meta" id="bgProgress" style="display:none;"></span>
+      <div id="removeBgKeyWrap" style="display:none;position:relative;">
+        <input type="password" autocomplete="off" aria-label="Optional remove.bg API key" id="removeBgApiKey" placeholder="remove.bg API key" style="width:190px;font-family:var(--mono);font-size:11.5px;padding:8px 10px;">
+      </div>
+      <a id="removeBgHelpLink" href="https://www.remove.bg/dashboard#api-key" target="_blank" rel="noopener" class="ghost" style="display:none;padding:10px 10px;font-size:12px;" title="Open your remove.bg API keys page">Get a key ↗</a>
+      <button id="removeBgBtn" class="ghost" style="display:none;">Remove background ↗</button>
+      <button id="demo" class="ghost">Try sample sheets</button>
+      <button id="newImageBtn" class="ghost" style="display:none;">+ Add images</button>
+    </div>
+  </header>
+  <div id="removeBgHelp" style="display:none;max-width:1220px;margin:-14px auto 20px;padding:0 24px;">
+    <div class="hint" style="background:#fafbfc;border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 14px;">
+      <b>Optional online tool.</b> Background removal sends the selected image to remove.bg after confirmation and may use paid credits. Your key is kept in this tab only. All other tools work offline.
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <!-- STAGE -->
+    <div class="panel">
+      <div class="toolbar">
+        <div class="tool-group">
+          <button id="btnV" class="toggle" disabled title="Click the image to place a vertical cut">│ Vertical line</button>
+          <button id="btnH" class="toggle h-mode" disabled title="Click the image to place a horizontal cut">─ Horizontal line</button>
+        </div>
+        <div class="file-meta" id="fileMeta" aria-live="polite"></div>
+        <div class="zoom-controls" id="zoomControls">
+          <button id="zoomOutBtn" class="ghost small" title="Zoom out">−</button>
+          <span class="zoom-pct" id="zoomPct" title="Click to reset zoom">100%</span>
+          <button id="zoomInBtn" class="ghost small" title="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="batch-strip" id="batchStrip" hidden>
+        <div class="batch-head"><strong id="batchSummary">0 images</strong><button class="ghost small" id="clearBatchBtn">Clear all images</button></div>
+        <div class="batch-list" id="batchList"></div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <div class="stage" id="stagePanel">
+        <div class="dropzone" id="dropzone" role="button" tabindex="0">
+          <div class="icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>
+          </div>
+          <strong>Drop images to split</strong>
+          <span class="small">or click to browse multiple images — PNG, JPG, WEBP</span>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDE PANEL -->
+      <div class="panel side">
+
+      <div class="section">
+        <span class="field-label" style="color:#079566;">✦ Automatic detection</span>
+        <button id="autoDetectBtn" class="accent" disabled style="width:100%;padding:12px;">✦ Auto detect all images</button>
+        <p id="autoDetectStatus" role="status" class="auto-note">Find separated badges, emotes or other artwork automatically. Runs offline.</p>
+        <div class="row" style="margin-top:10px;">
+          <label for="autoPadding" class="hint" style="white-space:nowrap;">Extra padding</label>
+          <input type="number" id="autoPadding" value="8" min="0" max="200" style="max-width:80px;">
+          <span class="hint">px</span>
+          <button id="autoAddBoxBtn" class="small" disabled title="Drag on image to mark a missed item">+ Add box</button>
+        </div>
+        <p class="hint" style="margin-top:7px;">Green boxes = detected objects. Drag to move, use corner to resize, × to remove. Manual line tools still work.</p>
+      </div>
+
+      <div class="divider" style="display:none;"></div>
+
+      <div class="section" style="display:none;" aria-hidden="true">
+        <span class="field-label"><span class="dot v"></span>Add vertical cut</span>
+        <div class="row">
+          <input type="number" id="customVInput" placeholder="e.g. 250" min="0" disabled>
+          <select id="customVUnit" style="width:70px;flex:none;" disabled>
+            <option value="px">px</option>
+            <option value="pct">%</option>
+          </select>
+          <button id="addVBtn" class="small" disabled>Add</button>
+        </div>
+      </div>
+
+      <div class="section" style="display:none;" aria-hidden="true">
+        <span class="field-label"><span class="dot h"></span>Add horizontal cut</span>
+        <div class="row">
+          <input type="number" id="customHInput" placeholder="e.g. 250" min="0" disabled>
+          <select id="customHUnit" style="width:70px;flex:none;" disabled>
+            <option value="px">px</option>
+            <option value="pct">%</option>
+          </select>
+          <button id="addHBtn" class="small" disabled>Add</button>
+        </div>
+      </div>
+
+      <div class="divider" style="display:none;"></div>
+
+      <div class="section">
+        <span class="field-label">Even grid</span>
+        <div class="row">
+          <input type="number" id="gridCols" aria-label="Columns" title="Columns" max="64" min="1" value="2" placeholder="cols" disabled><span aria-hidden="true">×</span>
+          <input type="number" id="gridRows" aria-label="Rows" title="Rows" max="64" min="1" value="2" placeholder="rows" disabled>
+          <button id="genGridBtn" class="small" disabled>Set</button>
+        </div>
+        <label class="hint"><input type="checkbox" id="allGrids" style="width:auto;margin-top:12px"> Apply grid to all images</label>
+        <p class="hint" style="margin-top:8px;">Columns × rows, up to 64 each. Replaces existing cuts.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <span class="field-label">Output size</span>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;font-weight:500;">
+          <input type="checkbox" id="fixedSizeToggle" disabled style="width:auto;"> Resize every piece to a fixed size
+        </label>
+        <div id="fixedSizeRow" style="display:none;margin-top:10px;">
+          <div class="row">
+            <input type="number" id="fixedW" max="8192" aria-label="Width" min="1" value="500" placeholder="W" disabled>
+            <input type="number" id="fixedH" max="8192" aria-label="Height" min="1" value="500" placeholder="H" disabled>
+          </div>
+          <div class="row" style="margin-top:6px;">
+            <select id="fixedFit" disabled>
+              <option value="contain">Fit (pad, keep whole piece)</option>
+              <option value="cover">Fill (crop to fit)</option>
+              <option value="stretch">Stretch (ignore ratio)</option>
+            </select>
+          </div>
+        </div>
+        <p class="saved-hint">Your output-size settings are saved automatically in this browser.</p>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <span class="field-label">Multi-size export</span>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);cursor:pointer;font-weight:500;">
+          <input type="checkbox" id="multiSizeToggle" disabled style="width:auto;"> Export several sizes at once
+        </label>
+        <div id="multiSizeConfig" style="display:none;margin-top:10px;">
+          <div class="row custom-size-bar">
+            <input type="number" id="multiCount" min="0" max="12" value="4" disabled title="Number of export sizes" aria-label="Number of export sizes">
+            <button id="multiCountSetBtn" class="small" disabled>Set</button>
+            <button id="multiAddBtn" class="small" disabled title="Add an export size. When Custom px contains a number, adds that custom size.">+ Add size</button>
+            <input type="number" id="multiCustomInput" min="1" max="8192" step="1" inputmode="numeric" placeholder="Custom px" aria-label="New custom square size in pixels" title="Enter e.g. 36 and press Enter, or click + Add size" disabled>
+          </div>
+          <div id="multiSizeList" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div>
+          <div class="row" style="margin-top:10px;">
+            <select id="multiFit" disabled>
+              <option value="contain">Fit (pad, keep whole piece)</option>
+              <option value="cover">Fill (crop to fit)</option>
+              <option value="stretch">Stretch (ignore ratio)</option>
+            </select>
+          </div>
+          <p class="hint" style="margin-top:8px;">Enter a number in Custom px and press Enter (or + Add size) to add it as a normal size, e.g. 36×36px. Remove sizes using ×. Everything saves automatically.</p>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="stat-grid">
+        <div class="stat"><b id="vCount">0</b><span>vertical</span></div>
+        <div class="stat"><b id="hCount">0</b><span>horizontal</span></div>
+        <div class="stat"><b id="pieceCount">0</b><span>total pieces</span></div>
+      </div>
+
+      <button id="clearLines" class="ghost" disabled>Clear current image cuts</button>
+      <button id="splitBtn" class="accent" disabled style="padding:13px 12px;">Split all images</button>
+
+      <p class="hint">Click a toggle above, then click the image to drop a line. Drag any line to fine-tune it, or hover and tap ● to remove it. Hold <b>Ctrl</b> and scroll over the image to zoom in for precise placement — then scroll the stage normally to pan around.</p>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="panel results" id="resultsPanel" style="display:none;">
+    <div class="results-head">
+      <h2>Pieces <span class="count" id="pieceCountLabel">0</span></h2>
+      <div class="row">
+        <button id="downloadZipBtn" class="primary" disabled>Download all (.zip)</button>
+      </div>
+    </div>
+    <div class="results-body">
+      <div class="grid-out" id="gridOut"></div>
+    </div>
+  </div>
+
+  <footer class="site-footer">split — slicing and resizing happen locally in your browser; background removal sends the image to remove.bg's API using your key</footer>
+</div>
+
+<script src="src/zip.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
